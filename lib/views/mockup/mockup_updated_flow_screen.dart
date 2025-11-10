@@ -5,9 +5,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
-import '../../models/mockup/category_model.dart';
-import '../../models/mockup/product_model.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../models/mockup/printfile_model.dart';
+import '../../models/mockup/product_model.dart';
 import '../../services/imgbb_service.dart';
 import '../../viewmodels/product_provider.dart';
 import '../../viewmodels/mockup_provider.dart';
@@ -18,10 +18,16 @@ class MockupUpdatedFlowScreen extends StatefulWidget {
   final int? preselectedCategoryId; // Add this parameter
   final String? preselectedCategoryName; // Add this parameter
 
-  const MockupUpdatedFlowScreen({super.key, this.preselectedImageUrl, this.preselectedCategoryId, this.preselectedCategoryName});
+  const MockupUpdatedFlowScreen({
+    super.key,
+    this.preselectedImageUrl,
+    this.preselectedCategoryId,
+    this.preselectedCategoryName,
+  });
 
   @override
-  State<MockupUpdatedFlowScreen> createState() => _MockupUpdatedFlowScreenState();
+  State<MockupUpdatedFlowScreen> createState() =>
+      _MockupUpdatedFlowScreenState();
 }
 
 class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
@@ -29,51 +35,64 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
   int? _selectedCategoryId;
   String? _selectedCategoryName;
   Product? _selectedProduct;
-  
+
   // Variant selection state
   List<Variant> _variants = [];
   String? _selectedColor;
   Variant? _selectedVariant;
-  
+
   // Printfile related state
   PrintfileResult? _printfileResult;
   bool _isLoadingPrintfiles = false;
   String? _printfileError;
   String? _selectedPlacement;
-  
+
   // Image selection state
   File? _selectedImage;
   final ImagePicker _picker = ImagePicker();
   bool _isGenerating = false;
   bool _isUploading = false;
-  
+
   // Scroll controller for categories
   final ScrollController _categoryScrollController = ScrollController();
+
+  // Auto-selection state management
+  bool _hasAutoSelectedCategory = false;
+  bool _hasAutoSelectedProduct = false;
+  bool _hasAutoSelectedColor = false;
+  bool _hasAutoSelectedVariant = false;
+  bool _hasAutoSelectedPlacement = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        final productProvider = Provider.of<ProductProvider>(context, listen: false);
+        final productProvider = Provider.of<ProductProvider>(
+          context,
+          listen: false,
+        );
         productProvider.fetchCategories();
-        
+
         // If a preselected image URL is provided, set it as the selected image
         if (widget.preselectedImageUrl != null) {
           // We'll need to download the image and set it as a file
           _downloadAndSetPreselectedImage(widget.preselectedImageUrl!);
         }
-        
+
         // If a preselected category is provided, set it as the selected category
-        if (widget.preselectedCategoryId != null && widget.preselectedCategoryName != null) {
+        if (widget.preselectedCategoryId != null &&
+            widget.preselectedCategoryName != null) {
           setState(() {
             _selectedCategoryId = widget.preselectedCategoryId;
             _selectedCategoryName = widget.preselectedCategoryName;
           });
-          
+
           // Fetch products for the selected category
-          productProvider.fetchProductsByCategory(widget.preselectedCategoryId!);
-          
+          productProvider.fetchProductsByCategory(
+            widget.preselectedCategoryId!,
+          );
+
           // Scroll to the selected category after a short delay to ensure the list is built
           Future.delayed(const Duration(milliseconds: 100), () {
             if (mounted) {
@@ -89,6 +108,47 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
   void dispose() {
     _categoryScrollController.dispose();
     super.dispose();
+  }
+
+  /// Auto-selects first category when categories are loaded and no category is preselected
+  void _autoSelectFirstCategory(ProductProvider provider) {
+    if (!_hasAutoSelectedCategory &&
+        _selectedCategoryId == null &&
+        widget.preselectedCategoryId == null &&
+        provider.categories.isNotEmpty) {
+      final firstCategory = provider.categories.first;
+      setState(() {
+        _selectedCategoryId = firstCategory.id;
+        _selectedCategoryName = firstCategory.title;
+        _hasAutoSelectedCategory = true;
+      });
+
+      // Fetch products for the first category
+      provider.fetchProductsByCategory(firstCategory.id);
+
+      // Scroll to the selected category after a short delay
+      Future.delayed(const Duration(milliseconds: 100), () {
+        if (mounted) {
+          _scrollToSelectedCategory();
+        }
+      });
+    }
+  }
+
+  /// Auto-selects first product when products are loaded
+  void _autoSelectFirstProduct(ProductProvider provider) {
+    if (!_hasAutoSelectedProduct &&
+        _selectedProduct == null &&
+        provider.products.isNotEmpty) {
+      final firstProduct = provider.products.first;
+      setState(() {
+        _selectedProduct = firstProduct;
+        _hasAutoSelectedProduct = true;
+      });
+
+      // Load variants for the first product
+      _loadVariants(firstProduct);
+    }
   }
 
   /// Picks an image from gallery or camera
@@ -108,9 +168,9 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error picking image: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error picking image: $e')));
       }
     }
   }
@@ -150,9 +210,9 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
         imageUrl = await ImgBBService.uploadImage(_selectedImage!);
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Failed to upload image: $e')),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Failed to upload image: $e')));
         }
         return;
       } finally {
@@ -196,9 +256,9 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error generating mockup: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error generating mockup: $e')));
       }
     } finally {
       if (mounted) {
@@ -219,8 +279,13 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
         });
       } else {
         // Fetch variants from API
-        final productProvider = Provider.of<ProductProvider>(context, listen: false);
-        final variants = await productProvider.getCatalogProductVariants(product.id);
+        final productProvider = Provider.of<ProductProvider>(
+          context,
+          listen: false,
+        );
+        final variants = await productProvider.getCatalogProductVariants(
+          product.id,
+        );
         setState(() {
           _variants = variants;
         });
@@ -229,18 +294,27 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
       // Auto-select first color if colors exist, otherwise auto-select first variant
       if (_variants.isNotEmpty) {
         final uniqueColors = _getUniqueColors();
-        if (uniqueColors.isNotEmpty) {
-          _selectedColor = uniqueColors.first;
+        if (uniqueColors.isNotEmpty && !_hasAutoSelectedColor) {
+          setState(() {
+            _selectedColor = uniqueColors.first;
+            _hasAutoSelectedColor = true;
+          });
           // Auto-select first variant for the selected color
           final colorVariants = _getVariantsForSelectedColor();
-          if (colorVariants.isNotEmpty) {
-            _selectedVariant = colorVariants.first;
+          if (colorVariants.isNotEmpty && !_hasAutoSelectedVariant) {
+            setState(() {
+              _selectedVariant = colorVariants.first;
+              _hasAutoSelectedVariant = true;
+            });
           }
-        } else {
+        } else if (!_hasAutoSelectedVariant) {
           // No colors available, auto-select first variant
-          _selectedVariant = _variants.first;
+          setState(() {
+            _selectedVariant = _variants.first;
+            _hasAutoSelectedVariant = true;
+          });
         }
-        
+
         // Load printfiles for the selected variant
         _loadPrintfiles(product);
       }
@@ -289,15 +363,20 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
 
       setState(() {
         _printfileResult = result;
-        // Auto-select the placement if there's only one option available
-        if (_printfileResult != null && _selectedPlacement == null) {
+        // Auto-select the first placement option if no placement is selected
+        if (_printfileResult != null &&
+            _selectedPlacement == null &&
+            !_hasAutoSelectedPlacement) {
           final variantPrintfile = _printfileResult!.variant_printfiles
               .where((vp) => vp.variant_id == _selectedVariant!.id)
               .firstOrNull;
-          
-          // Only auto-select if there's exactly one placement option
-          if (variantPrintfile != null && variantPrintfile.placements.length == 1) {
-            _selectedPlacement = variantPrintfile.placements.keys.first;
+
+          if (variantPrintfile != null &&
+              variantPrintfile.placements.isNotEmpty) {
+            setState(() {
+              _selectedPlacement = variantPrintfile.placements.keys.first;
+              _hasAutoSelectedPlacement = true;
+            });
           }
         }
       });
@@ -319,157 +398,167 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
     print('Selected image path: ${_selectedImage?.path}');
     print('Preselected category ID: ${widget.preselectedCategoryId}');
     print('Selected category ID: $_selectedCategoryId');
-    
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Mockup Generator'),
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-      ),
       body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.center,
-            colors: [
-              Colors.green.shade900, // Dark green for top half
-              Colors.grey.shade900,  // Dark grey for bottom half
-            ],
+        decoration: const BoxDecoration(
+          image: DecorationImage(
+            image: AssetImage('assets/images/bg.png'),
+            fit: BoxFit.cover,
           ),
         ),
         child: SafeArea(
           child: Consumer<ProductProvider>(
             builder: (context, provider, child) {
+              // Auto-select first category when categories are loaded
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                _autoSelectFirstCategory(provider);
+              });
+
+              // Auto-select first product when products are loaded for selected category
+              if (_selectedCategoryId != null && provider.products.isNotEmpty) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  _autoSelectFirstProduct(provider);
+                });
+              }
+
               return SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Info message when preselected image is available - full width just after AppBar
-                    if (widget.preselectedImageUrl != null)
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        color: Colors.white, // White background
-                        child: const Row(
-                          children: [
-                            Icon(
-                              Icons.info,
-                              color: Colors.black, // Black "i" icon
-                              size: 20,
-                            ),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'The Wallpaper Image is selected for Mockup. Now Select other options and click to generate the Mockup.',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.black, // Black text
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    
-                    // Header section with reduced text size
-                    const Padding(
-                      padding: EdgeInsets.all(24.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    // Header with back button
+                    Padding(
+                      padding: const EdgeInsets.all(20.0),
+                      child: Row(
                         children: [
-                          Text(
-                            'Select a Category',
-                            style: TextStyle(
-                              fontSize: 24, // Reduced from 36 to 24
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: -1,
+                          IconButton(
+                            icon: const Icon(
+                              Icons.arrow_back,
+                              color: Colors.white,
                             ),
+                            onPressed: () => Navigator.pop(context),
                           ),
-                          SizedBox(height: 8),
+                          const SizedBox(width: 10),
                           Text(
-                            'Choose a category to get started',
-                            style: TextStyle(
-                              fontSize: 14, // Reduced from 16 to 14
-                              color: Colors.grey,
+                            'Mockup Generator',
+                            style: GoogleFonts.poppins(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    
+
                     // Categories section
                     _buildCategoriesSection(provider),
-                    
+
                     // Products section
                     _buildProductsSection(provider),
-                    
+
                     // Product details section (variants, colors, placements)
                     if (_selectedProduct != null) ...[
-                      const SizedBox(height: 32),
+                      const SizedBox(height: 16),
                       _buildProductDetailsSection(),
                     ],
-                    
-                    // Image upload section - show when product, variant, and placement are selected OR when there's a preselected image
-                    if ((_selectedProduct != null && _selectedVariant != null && _selectedPlacement != null) || widget.preselectedImageUrl != null)
+
+                    // Image upload section
+                    if ((_selectedProduct != null &&
+                            _selectedVariant != null &&
+                            _selectedPlacement != null) ||
+                        widget.preselectedImageUrl != null)
                       _buildImageUploadSection(),
-                    
-                    // Generate button - show when product, variant, and placement are selected (no image requirement)
-                    if (_selectedProduct != null && _selectedVariant != null && _selectedPlacement != null)
+
+                    // Generate button
+                    if (_selectedProduct != null &&
+                        _selectedVariant != null &&
+                        _selectedPlacement != null)
                       Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: SizedBox(
+                        padding: const EdgeInsets.all(20),
+                        child: Container(
                           width: double.infinity,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(15),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.3),
+                                offset: const Offset(0, 5),
+                                blurRadius: 10,
+                              ),
+                            ],
+                          ),
                           child: ElevatedButton(
-                            onPressed: _isGenerating || _isUploading ? null : _generateMockup,
+                            onPressed: _isGenerating || _isUploading
+                                ? null
+                                : _generateMockup,
                             style: ElevatedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 18),
-                              backgroundColor: const Color(0xFF6C63FF), // Purple background
-                              foregroundColor: Colors.white, // White text
-                              disabledBackgroundColor: Colors.grey[800],
+                              backgroundColor: const Color(0xFF6C63FF),
+                              foregroundColor: Colors.white,
+                              disabledBackgroundColor: Colors.grey.withOpacity(
+                                0.5,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(15),
+                              ),
                             ),
                             child: _isGenerating
                                 ? _isUploading
-                                    ? const Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          SizedBox(
-                                            height: 20,
-                                            width: 20,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              valueColor: AlwaysStoppedAnimation<Color>(
-                                                Colors.white,
+                                      ? Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            const SizedBox(
+                                              height: 20,
+                                              width: 20,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                valueColor:
+                                                    AlwaysStoppedAnimation<
+                                                      Color
+                                                    >(Colors.white),
                                               ),
                                             ),
-                                          ),
-                                          SizedBox(width: 12),
-                                          Text('Uploading Image...', style: TextStyle(color: Colors.white)),
-                                        ],
-                                      )
-                                    : const Row(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        children: [
-                                          SizedBox(
-                                            height: 20,
-                                            width: 20,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              valueColor: AlwaysStoppedAnimation<Color>(
-                                                Colors.white,
+                                            const SizedBox(width: 12),
+                                            Text(
+                                              'Uploading Image...',
+                                              style: GoogleFonts.poppins(
+                                                color: Colors.white,
                                               ),
                                             ),
-                                          ),
-                                          SizedBox(width: 12),
-                                          Text('Generating Mockup...', style: TextStyle(color: Colors.white)),
-                                        ],
-                                      )
-                                : const Text(
+                                          ],
+                                        )
+                                      : Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            const SizedBox(
+                                              height: 20,
+                                              width: 20,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                valueColor:
+                                                    AlwaysStoppedAnimation<
+                                                      Color
+                                                    >(Colors.white),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Text(
+                                              'Generating Mockup...',
+                                              style: GoogleFonts.poppins(
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ],
+                                        )
+                                : Text(
                                     'Generate Mockup',
-                                    style: TextStyle(
+                                    style: GoogleFonts.poppins(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold,
-                                      color: Colors.white, // White text
+                                      color: Colors.white,
                                     ),
                                   ),
                           ),
@@ -489,25 +578,50 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
   Widget _buildCategoriesSection(ProductProvider provider) {
     if (provider.isLoading && provider.categories.isEmpty) {
       return const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 24.0),
-        child: Center(child: CircularProgressIndicator()),
+        padding: EdgeInsets.symmetric(horizontal: 20.0),
+        child: Center(child: CircularProgressIndicator(color: Colors.white)),
       );
     }
 
     if (provider.error != null && provider.categories.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(20.0),
         child: Center(
           child: Column(
             children: [
-              Text('Error: ${provider.error}'),
+              Text(
+                'Error: ${provider.error}',
+                style: GoogleFonts.poppins(color: Colors.white, fontSize: 16),
+              ),
               const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () {
-                  provider.clearError();
-                  provider.fetchCategories();
-                },
-                child: const Text('Retry'),
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(15),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.3),
+                      offset: const Offset(0, 5),
+                      blurRadius: 10,
+                    ),
+                  ],
+                ),
+                child: ElevatedButton(
+                  onPressed: () {
+                    provider.clearError();
+                    provider.fetchCategories();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF6C63FF),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                  ),
+                  child: Text(
+                    'Retry',
+                    style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
+                  ),
+                ),
               ),
             ],
           ),
@@ -518,57 +632,67 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
     final categories = provider.categories;
 
     return SizedBox(
-      height: 130, // Increased height to accommodate text below
+      height: 140,
       child: ListView.builder(
-        controller: _categoryScrollController, // Add the controller
+        controller: _categoryScrollController,
         scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         itemCount: categories.length,
         itemBuilder: (context, index) {
           final category = categories[index];
           final isSelected = _selectedCategoryId == category.id;
-          
-          return Container(
-            width: 100, // Fixed width for all categories
-            margin: const EdgeInsets.only(left: 4, right: 0), // Further reduced horizontal spacing
-            child: Column(
-              children: [
-                // Category image container with fixed size
-                InkWell(
-                  onTap: () {
-                    setState(() {
-                      _selectedCategoryId = category.id;
-                      _selectedCategoryName = category.title;
-                      _selectedProduct = null; // Reset product selection
-                      _selectedVariant = null; // Reset variant selection
-                      _selectedPlacement = null; // Reset placement selection
-                      // Only reset image selection if there's no preselected image
-                      if (widget.preselectedImageUrl == null) {
-                        _selectedImage = null;
-                      }
-                    });
-                    
-                    // Fetch products for the selected category
-                    final productProvider = Provider.of<ProductProvider>(context, listen: false);
-                    productProvider.fetchProductsByCategory(category.id);
-                  },
-                  child: Container(
-                    width: 90,
-                    height: 90,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8), // Increased radius
-                      color: Colors.grey[800],
-                      border: Border.all(
-                        color: isSelected ? Colors.green : Colors.transparent, // Green border when selected
-                        width: 2,
-                      ),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(6), // Match the container radius
+
+          return GestureDetector(
+            onTap: () {
+              setState(() {
+                _selectedCategoryId = category.id;
+                _selectedCategoryName = category.title;
+                _selectedProduct = null;
+                _selectedVariant = null;
+                _selectedPlacement = null;
+                // Reset auto-selection flags when user manually selects
+                _hasAutoSelectedProduct = false;
+                _hasAutoSelectedColor = false;
+                _hasAutoSelectedVariant = false;
+                _hasAutoSelectedPlacement = false;
+                if (widget.preselectedImageUrl == null) {
+                  _selectedImage = null;
+                }
+              });
+
+              final productProvider = Provider.of<ProductProvider>(
+                context,
+                listen: false,
+              );
+              productProvider.fetchProductsByCategory(category.id);
+            },
+            child: Container(
+              width: 140,
+              margin: const EdgeInsets.only(right: 16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: isSelected
+                    ? Border.all(color: const Color(0xFF6C63FF), width: 3)
+                    : null,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.3),
+                    offset: const Offset(0, 4),
+                    blurRadius: 12,
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: Stack(
+                  children: [
+                    // Background Image
+                    Positioned.fill(
                       child: CachedNetworkImage(
                         imageUrl: category.image_url!,
                         fit: BoxFit.cover,
                         placeholder: (context, url) => Container(
-                          color: Colors.grey[700],
+                          color: Colors.grey[800],
                           child: const Center(
                             child: CircularProgressIndicator(
                               color: Color(0xFF6C63FF),
@@ -576,33 +700,95 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
                           ),
                         ),
                         errorWidget: (context, url, error) => Container(
-                          color: Colors.grey[800],
-                          child: const Icon(
-                            Icons.category,
-                            color: Colors.grey,
+                          decoration: BoxDecoration(
+                            image: DecorationImage(
+                              image: AssetImage(
+                                'assets/images/container_bg.png',
+                              ),
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          child: const Center(
+                            child: Icon(
+                              Icons.category,
+                              color: Colors.white,
+                              size: 64,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-                // Category title below the image container
-                Padding(
-                  padding: const EdgeInsets.only(top: 8, left: 4, right: 4), // Space outside the container
-                  child: Text(
-                    category.title,
-                    style: const TextStyle(
-                      fontSize: 11, // Consistent font size
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+
+                    // Gradient Overlay at bottom
+                    Positioned(
+                      bottom: 0,
+                      left: 0,
+                      right: 0,
+                      child: Container(
+                        height: 70,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.transparent,
+                              Colors.black.withOpacity(0.7),
+                              Colors.black.withOpacity(0.9),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                    maxLines: 2, // Allow up to 2 lines
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    softWrap: true, // Allow text to wrap
-                  ),
+
+                    // Category Name
+                    Positioned(
+                      bottom: 0,
+                      left: 0,
+                      right: 0,
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Text(
+                          category.title,
+                          style: GoogleFonts.poppins(
+                            fontSize: 15,
+
+                            color: Colors.white,
+                            height: 1,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+
+                    // Selected indicator
+                    if (isSelected)
+                      Positioned(
+                        top: 12,
+                        right: 12,
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF6C63FF),
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF6C63FF).withOpacity(0.5),
+                                blurRadius: 8,
+                                spreadRadius: 2,
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.check,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-              ],
+              ),
             ),
           );
         },
@@ -612,59 +798,88 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
 
   /// Builds the products section
   Widget _buildProductsSection(ProductProvider provider) {
-    // Only show products section if a category is selected
     if (_selectedCategoryId == null) {
-      return const Padding(
-        padding: EdgeInsets.all(24.0),
+      return Padding(
+        padding: const EdgeInsets.all(20.0),
         child: Center(
           child: Text(
             'Please select a category to view products',
-            style: TextStyle(
+            style: GoogleFonts.poppins(
               fontSize: 16,
-              color: Colors.grey,
+              color: Colors.white.withOpacity(0.7),
             ),
           ),
         ),
       );
     }
 
-    // Show loading indicator when fetching products
     if (provider.isLoading && provider.products.isEmpty) {
       return const Padding(
-        padding: EdgeInsets.all(24.0),
-        child: Center(child: CircularProgressIndicator()),
+        padding: EdgeInsets.all(20.0),
+        child: Center(child: CircularProgressIndicator(color: Colors.white)),
       );
     }
 
-    // Show error if there's an issue fetching products
     if (provider.error != null && provider.products.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(20.0),
         child: Center(
           child: Column(
             children: [
-              Icon(Icons.error_outline, size: 64, color: Colors.grey[600]),
+              Icon(
+                Icons.error_outline,
+                size: 64,
+                color: Colors.white.withOpacity(0.6),
+              ),
               const SizedBox(height: 16),
               Text(
                 'Error loading products',
-                style: TextStyle(fontSize: 18, color: Colors.grey[400]),
+                style: GoogleFonts.poppins(
+                  fontSize: 18,
+                  color: Colors.white.withOpacity(0.8),
+                ),
               ),
               const SizedBox(height: 8),
               Text(
                 provider.error!.contains('type')
                     ? 'Data format error - please try again'
                     : provider.error!,
-                style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  color: Colors.white.withOpacity(0.6),
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
-              ElevatedButton.icon(
-                onPressed: () {
-                  provider.clearError();
-                  provider.fetchProductsByCategory(_selectedCategoryId!);
-                },
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(15),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.3),
+                      offset: const Offset(0, 5),
+                      blurRadius: 10,
+                    ),
+                  ],
+                ),
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    provider.clearError();
+                    provider.fetchProductsByCategory(_selectedCategoryId!);
+                  },
+                  icon: const Icon(Icons.refresh),
+                  label: Text(
+                    'Retry',
+                    style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF6C63FF),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
@@ -676,19 +891,22 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
 
     if (products.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(20.0),
         child: Center(
           child: Column(
             children: [
               Icon(
                 Icons.inventory_2_outlined,
                 size: 64,
-                color: Colors.grey[600],
+                color: Colors.white.withOpacity(0.6),
               ),
               const SizedBox(height: 16),
               Text(
                 'No products found',
-                style: TextStyle(fontSize: 18, color: Colors.grey[400]),
+                style: GoogleFonts.poppins(
+                  fontSize: 18,
+                  color: Colors.white.withOpacity(0.8),
+                ),
               ),
             ],
           ),
@@ -700,24 +918,25 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(20.0),
           child: Text(
             'Products in $_selectedCategoryName',
-            style: const TextStyle(
-              fontSize: 24,
+            style: GoogleFonts.poppins(
+              fontSize: 20,
               fontWeight: FontWeight.bold,
+              color: Colors.white,
             ),
           ),
         ),
         SizedBox(
-          height: 200, // Fixed height
+          height: 180,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             itemCount: products.length,
             itemBuilder: (context, index) {
               return Container(
-                width: 120, // Reduced width
-                margin: const EdgeInsets.only(left: 6, right: 6), // Reduced spacing
+                margin: const EdgeInsets.only(right: 16),
                 child: _buildProductCard(products[index]),
               );
             },
@@ -730,95 +949,126 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
   /// Builds a product card
   Widget _buildProductCard(Product product) {
     final isSelected = _selectedProduct?.id == product.id;
-    
-    return Card(
-      elevation: isSelected ? 8 : 2,
-      shadowColor: isSelected ? Colors.green : null, // Green shadow when selected
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8), // Reduced radius
-        side: BorderSide(
-          color: isSelected ? Colors.green : Colors.transparent, // Green border when selected
-          width: 2,
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedProduct = product;
+          _selectedVariant = null;
+          _selectedPlacement = null;
+          // Reset auto-selection flags when user manually selects
+          _hasAutoSelectedColor = false;
+          _hasAutoSelectedVariant = false;
+          _hasAutoSelectedPlacement = false;
+          if (widget.preselectedImageUrl == null) {
+            _selectedImage = null;
+          }
+        });
+
+        _loadVariants(product);
+      },
+      child: Container(
+        width: 160,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          border: isSelected
+              ? Border.all(color: const Color(0xFF6C63FF), width: 3)
+              : null,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.3),
+              offset: const Offset(0, 5),
+              blurRadius: 10,
+            ),
+          ],
         ),
-      ),
-      child: InkWell(
-        onTap: () {
-          setState(() {
-            _selectedProduct = product;
-            _selectedVariant = null; // Reset variant selection
-            _selectedPlacement = null; // Reset placement selection
-            // Only reset image selection if there's no preselected image
-            if (widget.preselectedImageUrl == null) {
-              _selectedImage = null;
-            }
-          });
-          
-          // Load variants for the selected product
-          _loadVariants(product);
-        },
-        borderRadius: BorderRadius.circular(8), // Match the card radius
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(8), // Match the card radius
-                  ),
-                  color: Colors.grey[900],
-                ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            children: [
+              // Background Image
+              Positioned.fill(
                 child: product.image != null
-                    ? ClipRRect(
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(8), // Match the container radius
-                        ),
-                        child: CachedNetworkImage(
-                          imageUrl: product.image!,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                          placeholder: (context, url) => Center(
-                            child: CircularProgressIndicator(
-                              color: Theme.of(context).colorScheme.primary,
+                    ? CachedNetworkImage(
+                        imageUrl: product.image!,
+                        fit: BoxFit.cover,
+                        placeholder: (context, url) => Container(
+                          decoration: BoxDecoration(
+                            image: DecorationImage(
+                              image: AssetImage(
+                                'assets/images/container_bg.png',
+                              ),
+                              fit: BoxFit.cover,
                             ),
                           ),
-                          errorWidget: (context, url, error) => const Icon(
-                            Icons.image_not_supported,
-                            size: 48,
-                            color: Colors.grey,
+                          child: const Center(
+                            child: CircularProgressIndicator(
+                              color: Color(0xFF6C63FF),
+                            ),
+                          ),
+                        ),
+                        errorWidget: (context, url, error) => Container(
+                          decoration: BoxDecoration(
+                            image: DecorationImage(
+                              image: AssetImage(
+                                'assets/images/container_bg.png',
+                              ),
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          child: const Center(
+                            child: Icon(
+                              Icons.image_not_supported,
+                              color: Colors.white,
+                              size: 64,
+                            ),
                           ),
                         ),
                       )
-                    : const Center(
-                        child: Icon(Icons.image, size: 48, color: Colors.grey),
+                    : Container(
+                        decoration: BoxDecoration(
+                          image: DecorationImage(
+                            image: AssetImage('assets/images/container_bg.png'),
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        child: const Center(
+                          child: Icon(
+                            Icons.image,
+                            color: Colors.white,
+                            size: 64,
+                          ),
+                        ),
                       ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(8), // Reduced padding
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    product.title ?? 'No Name',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12, // Reduced font size
+
+              // Selected indicator
+              if (isSelected)
+                Positioned(
+                  top: 12,
+                  right: 12,
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF6C63FF),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFF6C63FF).withOpacity(0.5),
+                          blurRadius: 8,
+                          spreadRadius: 2,
+                        ),
+                      ],
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    child: const Icon(
+                      Icons.check,
+                      color: Colors.white,
+                      size: 20,
+                    ),
                   ),
-                  if (product.brand != null) ...[
-                    const SizedBox(height: 2), // Reduced spacing
-                    Text(
-                      product.brand!,
-                      style: TextStyle(color: Colors.grey[400], fontSize: 10), // Reduced font size
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -831,55 +1081,69 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
       children: [
         // Color selection section
         if (_hasColorsAvailable()) _buildColorSelectionSection(),
-        
+
         // Printfile placement selection section
         _buildPrintfileSelectionSection(),
-        
-        // Display selected product image below placement selection
+
+        // Display selected product preview
         if (_selectedProduct != null && _selectedVariant != null)
           Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Selected Product Preview',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 12),
+                // Text(
+                //   'Selected Product Preview',
+                //   style: GoogleFonts.poppins(
+                //     fontSize: 18,
+                //     fontWeight: FontWeight.bold,
+                //     color: Colors.white,
+                //   ),
+                // ),
+                // const SizedBox(height: 12),
                 Container(
-                  width: 120, // Updated width
-                  height: 170, // Updated height
+                  width: MediaQuery.of(context).size.width,
+                  // height: 170,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    color: Colors.grey[900],
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  child: _selectedVariant?.image != null
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: CachedNetworkImage(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: _selectedVariant?.image != null
+                        ? CachedNetworkImage(
                             imageUrl: _selectedVariant!.image!,
-                            width: 120, // Updated width
-                            height: 170, // Updated height
+                            width: MediaQuery.of(context).size.width * 0.8,
+                            // height: 170,
                             fit: BoxFit.cover,
-                            placeholder: (context, url) => Center(
-                              child: CircularProgressIndicator(
-                                color: Theme.of(context).colorScheme.primary,
+                            placeholder: (context, url) => Container(
+                              color: Colors.grey[200],
+                              child: const Center(
+                                child: CircularProgressIndicator(
+                                  color: Color(0xFF6C63FF),
+                                ),
                               ),
                             ),
-                            errorWidget: (context, url, error) => const Icon(
-                              Icons.image_not_supported,
-                              size: 48,
-                              color: Colors.grey,
+                            errorWidget: (context, url, error) => Container(
+                              color: Colors.grey[200],
+                              child: const Icon(
+                                Icons.image_not_supported,
+                                size: 48,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          )
+                        : Container(
+                            color: Colors.grey[200],
+                            child: const Center(
+                              child: Icon(
+                                Icons.image,
+                                size: 48,
+                                color: Colors.grey,
+                              ),
                             ),
                           ),
-                        )
-                      : const Center(
-                          child: Icon(Icons.image, size: 48, color: Colors.grey),
-                        ),
+                  ),
                 ),
               ],
             ),
@@ -891,19 +1155,44 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
   /// Builds the color selection section
   Widget _buildColorSelectionSection() {
     final uniqueColors = _getUniqueColors();
-    
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        image: DecorationImage(
+          image: AssetImage('assets/images/container_bg.png'),
+          fit: BoxFit.cover,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.3),
+            offset: const Offset(0, 4),
+            blurRadius: 8,
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Choose Color',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          Row(
+            children: [
+              Icon(Icons.palette_outlined, color: Colors.white, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                'Choose Color',
+                style: GoogleFonts.poppins(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           SizedBox(
-            height: 50, // Reduced height for better design
+            height: 40,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               itemCount: uniqueColors.length,
@@ -916,41 +1205,40 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
                     ? colorVariants.first
                     : null;
                 final isSelected = _selectedColor == color;
+                final color_code = colorVariants.first.color_code;
+
+                print(color_code);
 
                 return Container(
                   margin: const EdgeInsets.only(right: 12),
-                  child: InkWell(
+                  child: GestureDetector(
                     onTap: () {
                       setState(() {
                         _selectedColor = color;
                         _selectedVariant = firstVariant;
-                        _selectedPlacement = null; // Reset placement when color changes
-                        // Only reset image selection if there's no preselected image
+                        _selectedPlacement = null;
+                        // Reset auto-selection flags when user manually selects
+                        _hasAutoSelectedVariant = false;
+                        _hasAutoSelectedPlacement = false;
                         if (widget.preselectedImageUrl == null) {
                           _selectedImage = null;
                         }
                       });
-                      // Load printfiles for the new variant
                       _loadPrintfiles(_selectedProduct!);
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), // Added horizontal padding, reduced vertical padding
+                      width: 30,
+                      height: 30,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
+                        shape: BoxShape.circle,
                         border: Border.all(
                           color: isSelected
-                              ? Colors.green
-                              : Colors.grey[600]!,
-                          width: isSelected ? 3 : 1,
+                              ? const Color(0xFF6C63FF)
+                              : Colors.grey,
                         ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          color,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        color: Color(
+                          int.parse(color_code!.substring(1, 7), radix: 16) +
+                              0xFF000000,
                         ),
                       ),
                     ),
@@ -967,79 +1255,82 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
   /// Builds the printfile selection section
   Widget _buildPrintfileSelectionSection() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        image: DecorationImage(
+          image: AssetImage('assets/images/container_bg.png'),
+          fit: BoxFit.cover,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.3),
+            offset: const Offset(0, 4),
+            blurRadius: 8,
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Section header
           Row(
             children: [
-              Icon(Icons.style_outlined, color: Colors.blue.shade700, size: 20),
+              Icon(Icons.style_outlined, color: Colors.white, size: 24),
               const SizedBox(width: 8),
               Text(
-                'Select Printfile Placement',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.blue.shade700,
+                'Select Image Placement',
+                style: GoogleFonts.poppins(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.white,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
 
-          // Loading state
           if (_isLoadingPrintfiles)
             Container(
-              height: 80,
-              child: const Center(child: CircularProgressIndicator()),
+              height: 60,
+              child: const Center(
+                child: CircularProgressIndicator(color: Colors.white),
+              ),
             )
-          // Error state
           else if (_printfileError != null)
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(15),
                 border: Border.all(color: Colors.red.shade200),
+                color: Colors.white.withOpacity(0.1),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.error_outline, color: Colors.red.shade600, size: 20),
+                  Icon(
+                    Icons.error_outline,
+                    color: Colors.red.shade600,
+                    size: 20,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       'Failed to load placement options',
-                      style: TextStyle(color: Colors.red.shade700),
+                      style: GoogleFonts.poppins(color: Colors.red.shade700),
                     ),
                   ),
                   TextButton(
                     onPressed: () => _loadPrintfiles(_selectedProduct!),
-                    child: const Text('Retry'),
+                    child: Text(
+                      'Retry',
+                      style: GoogleFonts.poppins(color: Colors.red.shade700),
+                    ),
                   ),
                 ],
               ),
             )
-          // Printfile options
           else if (_printfileResult != null) ...[
-            // Available placements horizontal list
             _buildPlacementsList(),
-
-            const SizedBox(height: 16),
-
-            // Selected placement info - removed the green container
-            if (_selectedPlacement != null) ...[
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  'Selected Placement: ${_formatPlacementName(_selectedPlacement!)}',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ],
           ],
         ],
       ),
@@ -1052,7 +1343,6 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
       return const SizedBox.shrink();
     }
 
-    // Find placements for the selected variant
     final variantPrintfile = _printfileResult!.variant_printfiles
         .where((vp) => vp.variant_id == _selectedVariant?.id)
         .firstOrNull;
@@ -1060,37 +1350,22 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
     if (variantPrintfile == null) {
       return Container(
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          color: Colors.white.withOpacity(0.1),
+        ),
         child: Text(
           'No placement options available for this variant',
-          style: TextStyle(color: Colors.grey.shade700),
+          style: GoogleFonts.poppins(color: Colors.white.withOpacity(0.7)),
         ),
       );
-    }
-
-    // Auto-select the placement if there's only one option available and none is selected yet
-    if (variantPrintfile.placements.length == 1 && _selectedPlacement == null) {
-      setState(() {
-        _selectedPlacement = variantPrintfile.placements.keys.first;
-      });
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Available placements for this variant:',
-          style: TextStyle(
-            fontSize: 14,
-            color: Colors.grey.shade600,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // Horizontal scrollable list of placement chips (show all options including single)
         SizedBox(
-          height: 50,
+          height: 40,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             itemCount: variantPrintfile.placements.length,
@@ -1099,45 +1374,53 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
                 index,
               );
               final placementName = entry.key;
-              final printfileId = entry.value;
               final isSelected = _selectedPlacement == placementName;
-
-              final placementDescription =
-                  _printfileResult!.available_placements[placementName] != null
-                      ? _formatPlacementName(_printfileResult!.available_placements[placementName]!)
-                      : _formatPlacementName(placementName);
 
               return Container(
                 margin: const EdgeInsets.only(right: 12),
-                child: FilterChip(
-                  label: Text(
-                    _formatPlacementName(placementName),
-                    style: TextStyle(
-                      fontWeight: isSelected
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                      fontSize: 12,
-                    ),
-                  ),
-                  onSelected: (selected) {
+                child: GestureDetector(
+                  onTap: () {
                     setState(() {
-                      if (selected) {
-                        _selectedPlacement = placementName;
-                      } else {
+                      if (isSelected) {
                         _selectedPlacement = null;
+                      } else {
+                        _selectedPlacement = placementName;
+                        // Reset auto-selection flag when user manually selects
+                        _hasAutoSelectedPlacement = false;
                       }
                     });
                   },
-                  selected: isSelected,
-
-                  selectedColor: Colors.blue.shade800,
-                  checkmarkColor: Colors.blue.shade700,
-                  side: BorderSide(
-                    color: isSelected
-                        ? Colors.blue.shade400
-                        : Colors.grey.shade400,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 0,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: isSelected
+                          ? LinearGradient(
+                              colors: [
+                                const Color(0xFF6C63FF),
+                                const Color(0xFF5A52E0),
+                              ],
+                            )
+                          : null,
+                      color: isSelected ? null : Colors.white.withOpacity(0.9),
+                      borderRadius: BorderRadius.circular(25),
+                      border: isSelected
+                          ? Border.all(color: Colors.white, width: 2)
+                          : null,
+                    ),
+                    child: Center(
+                      child: Text(
+                        _formatPlacementName(placementName),
+                        style: GoogleFonts.poppins(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                          color: isSelected ? Colors.white : Colors.black87,
+                        ),
+                      ),
+                    ),
                   ),
-                  tooltip: '${_formatPlacementName(placementDescription)}\nPrintfile ID: $printfileId',
                 ),
               );
             },
@@ -1150,16 +1433,13 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
   /// Builds the image upload section
   Widget _buildImageUploadSection() {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(16),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           const Text(
             'Upload Your Design',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 16),
 
@@ -1173,35 +1453,57 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
-                child: Image.file(_selectedImage!, fit: BoxFit.contain),
+                child: Stack(
+                  children: [
+                    // Image
+                    Positioned.fill(
+                      child: Image.file(_selectedImage!, fit: BoxFit.contain),
+                    ),
+                    // Clear icon overlay
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _selectedImage = null;
+                          });
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.6),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.clear,
+                            color: Colors.white,
+                            size: 24,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             )
           else
             // Show nothing when no image is selected (don't show loading indicator after initial load)
             const SizedBox.shrink(),
-          
+
           const SizedBox(height: 24),
 
-          // Single Upload Button with white border - disabled when preselected image is available
+          // Single Upload Button with white border
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              onPressed: widget.preselectedImageUrl != null ? null : _showImageSourceBottomSheet,
+              onPressed: _showImageSourceBottomSheet,
               icon: const Icon(Icons.cloud_upload_outlined),
               label: const Text('Upload your Image'),
               style: OutlinedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                side: BorderSide(
-                  color: widget.preselectedImageUrl != null 
-                    ? Colors.grey // Grey border when disabled
-                    : Colors.white, // White border when enabled
-                ),
-                foregroundColor: widget.preselectedImageUrl != null 
-                  ? Colors.grey // Grey text when disabled
-                  : Colors.white, // White text when enabled
-                backgroundColor: widget.preselectedImageUrl != null 
-                  ? Colors.grey.withOpacity(0.3) // Light grey background when disabled
-                  : null, // No background when enabled
+                side: const BorderSide(color: Colors.white),
+                foregroundColor: Colors.white,
                 textStyle: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -1221,20 +1523,9 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
   void _showImageSourceBottomSheet() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.transparent,
+      backgroundColor: Colors.black,
       builder: (BuildContext context) {
         return Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.green.shade900, // Dark green for top
-                Colors.grey.shade900,  // Dark grey for bottom
-              ],
-            ),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          ),
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
@@ -1250,7 +1541,7 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
                   ),
                 ),
                 const SizedBox(height: 24),
-                
+
                 const Text(
                   'Select Image Source',
                   style: TextStyle(
@@ -1260,7 +1551,7 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
                   ),
                 ),
                 const SizedBox(height: 24),
-                
+
                 // Gallery Option
                 ListTile(
                   leading: const Icon(
@@ -1281,9 +1572,9 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
                     _pickImage(ImageSource.gallery);
                   },
                 ),
-                
+
                 const SizedBox(height: 16),
-                
+
                 // Camera Option
                 ListTile(
                   leading: const Icon(
@@ -1304,7 +1595,7 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
                     _pickImage(ImageSource.camera);
                   },
                 ),
-                
+
                 const SizedBox(height: 16),
               ],
             ),
@@ -1320,24 +1611,25 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
       // Download the image using Dio
       final dio = Dio();
       final tempDir = await getTemporaryDirectory();
-      final tempPath = '${tempDir.path}/preselected_image_${DateTime.now().millisecondsSinceEpoch}.jpg';
-      
+      final tempPath =
+          '${tempDir.path}/preselected_image_${DateTime.now().millisecondsSinceEpoch}.jpg';
+
       await dio.download(imageUrl, tempPath);
-      
+
       // Set the downloaded image as the selected image
       setState(() {
         _selectedImage = File(tempPath);
       });
-      
+
       // Debug print to check if image is set
       print('Preselected image set: ${_selectedImage?.path}');
-      
+
       // Show a snackbar to confirm the image was loaded
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Image loaded successfully')),
-        );
-      }
+      // if (mounted) {
+      //   ScaffoldMessenger.of(context).showSnackBar(
+      //     const SnackBar(content: Text('Image loaded successfully')),
+      //   );
+      // }
     } catch (e) {
       print('Failed to load preselected image: $e');
       if (mounted) {
@@ -1351,17 +1643,17 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
   /// Formats placement name for display: capitalize first letter and replace underscores with spaces
   String _formatPlacementName(String name) {
     if (name.isEmpty) return name;
-    
+
     // Replace underscores with spaces
     String formatted = name.replaceAll('_', ' ');
-    
+
     // Capitalize first letter
     if (formatted.length > 1) {
       formatted = '${formatted[0].toUpperCase()}${formatted.substring(1)}';
     } else {
       formatted = formatted.toUpperCase();
     }
-    
+
     return formatted;
   }
 
@@ -1370,24 +1662,35 @@ class _MockupUpdatedFlowScreenState extends State<MockupUpdatedFlowScreen>
     if (_selectedCategoryId == null || !_categoryScrollController.hasClients) {
       return;
     }
-    
+
     // Get the provider to access the categories list
-    final productProvider = Provider.of<ProductProvider>(context, listen: false);
+    final productProvider = Provider.of<ProductProvider>(
+      context,
+      listen: false,
+    );
     final categories = productProvider.categories;
-    
+
     // Find the index of the selected category
-    final selectedIndex = categories.indexWhere((category) => category.id == _selectedCategoryId);
-    
+    final selectedIndex = categories.indexWhere(
+      (category) => category.id == _selectedCategoryId,
+    );
+
     if (selectedIndex != -1) {
       // Calculate the scroll position to center the selected category
       // Each category item is 100px wide with 4px left margin
       final itemWidth = 100.0;
       final itemMargin = 4.0;
-      final scrollPosition = (selectedIndex * (itemWidth + itemMargin)) - (MediaQuery.of(context).size.width / 2) + (itemWidth / 2);
-      
+      final scrollPosition =
+          (selectedIndex * (itemWidth + itemMargin)) -
+          (MediaQuery.of(context).size.width / 2) +
+          (itemWidth / 2);
+
       // Animate to the calculated position
       _categoryScrollController.animateTo(
-        scrollPosition.clamp(0.0, _categoryScrollController.position.maxScrollExtent),
+        scrollPosition.clamp(
+          0.0,
+          _categoryScrollController.position.maxScrollExtent,
+        ),
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
       );

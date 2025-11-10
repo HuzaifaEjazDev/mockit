@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 class PixabayService {
@@ -7,12 +6,7 @@ class PixabayService {
   static const String _baseUrl = 'https://pixabay.com/api/';
 
   // List of accepted categories
-  static final List<String> categories = [
-    'backgrounds', 'fashion', 'nature', 'science', 'education', 'feelings',
-    'health', 'people', 'religion', 'places', 'animals', 'industry',
-    'computer', 'food', 'sports', 'transportation', 'travel', 'buildings',
-    'business', 'music'
-  ];
+  static final List<String> categories = ['art', 'design', 'background'];
 
   // static final List<String> categories = [
   //   'backgrounds', 'fashion', 'nature', 'science',
@@ -32,15 +26,15 @@ class PixabayService {
   /// Preload category data in the background
   static Future<void> preloadCategories() async {
     if (_isPreloading) return;
-    
+
     _isPreloading = true;
     try {
       // Get random 5 categories
       _cachedCategories = getRandomCategories();
-      
+
       // Clear previous cache
       _categoryCache = {};
-      
+
       // Fetch 5 wallpapers for each category
       for (String category in _cachedCategories) {
         final wallpapers = await fetchWallpapersByCategory(category, 5);
@@ -70,18 +64,31 @@ class PixabayService {
   }
 
   /// Update cache with new data
-  static void updateCache(List<String> categories, Map<String, List<dynamic>> wallpapers) {
+  static void updateCache(
+    List<String> categories,
+    Map<String, List<dynamic>> wallpapers,
+  ) {
     _cachedCategories = categories;
     _categoryCache = wallpapers;
   }
 
   /// Fetch wallpapers by search query with vertical orientation
   static Future<Map<String, dynamic>> fetchWallpapersBySearch(
-      String query, int perPage, int page) async {
+    String query,
+    int perPage,
+    int page,
+  ) async {
+    // Concatenate mockup-appropriate keywords to the search query
+    final mockupKeywords = ['art', 'design', 'background'];
+    final enhancedQuery = query.isEmpty
+        ? mockupKeywords.join(' ')
+        : '$query ${mockupKeywords.join(' ')}';
+
     // Use orientation=vertical to get vertical images
     // Remove min_width and min_height to avoid limiting results
     final url = Uri.parse(
-        '$_baseUrl?key=$_apiKey&q=$query&image_type=photo&per_page=$perPage&page=$page&safesearch=true&order=relevant&orientation=vertical');
+      '$_baseUrl?key=$_apiKey&q=$enhancedQuery&image_type=photo&per_page=$perPage&page=$page&safesearch=true&order=relevant&orientation=vertical',
+    );
 
     try {
       final response = await http.get(url);
@@ -102,11 +109,14 @@ class PixabayService {
 
   /// Fetch wallpapers by category with vertical orientation
   static Future<List<dynamic>> fetchWallpapersByCategory(
-      String category, int perPage) async {
+    String category,
+    int perPage,
+  ) async {
     // Use orientation=vertical to get vertical images
     // Remove min_width and min_height to avoid limiting results
     final url = Uri.parse(
-        '$_baseUrl?key=$_apiKey&category=$category&image_type=all&per_page=$perPage&safesearch=true&order=popular&orientation=vertical');
+      '$_baseUrl?key=$_apiKey&category=$category&image_type=all&per_page=$perPage&safesearch=true&order=popular&orientation=vertical',
+    );
 
     try {
       final response = await http.get(url);
@@ -124,11 +134,15 @@ class PixabayService {
 
   /// Fetch wallpapers by category with vertical orientation and return total hits
   static Future<Map<String, dynamic>> fetchWallpapersByCategoryWithPagination(
-      String category, int perPage, int page) async {
+    String category,
+    int perPage,
+    int page,
+  ) async {
     // Use orientation=vertical to get vertical images
     // Remove min_width and min_height to avoid limiting results
     final url = Uri.parse(
-        '$_baseUrl?key=$_apiKey&category=$category&image_type=all&per_page=$perPage&page=$page&safesearch=true&order=popular&orientation=vertical');
+      '$_baseUrl?key=$_apiKey&category=$category&image_type=all&per_page=$perPage&page=$page&safesearch=true&order=popular&orientation=vertical',
+    );
 
     try {
       final response = await http.get(url);

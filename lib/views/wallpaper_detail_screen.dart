@@ -29,30 +29,29 @@ class WallpaperDetailScreen extends StatelessWidget {
       );
 
       // Download the image first
-      final Stream<String> progressStream = Wallpaper.imageDownloadProgress(imageUrl);
-      
+      final Stream<String> progressStream = Wallpaper.imageDownloadProgress(
+        imageUrl,
+      );
+
       // Wait for download to complete
       await progressStream.last;
-      
+
       // Set the wallpaper to home screen
       final String result = await Wallpaper.homeScreen();
-      
+
       // Hide loading indicator
       Navigator.of(context).pop();
-      
+
       // Show success message
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(result),
-            backgroundColor: Colors.green,
-          ),
+          SnackBar(content: Text(result), backgroundColor: Colors.green),
         );
       }
     } catch (error) {
       // Hide loading indicator
       Navigator.of(context).pop();
-      
+
       // Show error message
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -80,7 +79,8 @@ class WallpaperDetailScreen extends StatelessWidget {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => MockupUpdatedFlowScreen(preselectedImageUrl: imageUrl),
+        builder: (context) =>
+            MockupUpdatedFlowScreen(preselectedImageUrl: imageUrl),
       ),
     );
   }
@@ -91,9 +91,7 @@ class WallpaperDetailScreen extends StatelessWidget {
       backgroundColor: Colors.black,
       body: Container(
         constraints: const BoxConstraints.expand(),
-        decoration: const BoxDecoration(
-          color: Colors.black,
-        ),
+        decoration: const BoxDecoration(color: Colors.black),
         child: Stack(
           children: [
             // Full-screen image
@@ -120,32 +118,7 @@ class WallpaperDetailScreen extends StatelessWidget {
               ),
             ),
             // Add to Mockup button at top right
-            SafeArea(
-              child: Align(
-                alignment: Alignment.topRight,
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: ElevatedButton(
-                    onPressed: () => _addToMockup(context),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.purple.shade900,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                    ),
-                    child: const Text(
-                      'Add to Mockup',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+
             // Preview and Set Wallpaper buttons
             SafeArea(
               child: Align(
@@ -156,39 +129,23 @@ class WallpaperDetailScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       ElevatedButton(
-                        onPressed: () => _showFullScreenPreview(context),
+                        onPressed: () => _addToMockup(context),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.blue.shade900,
+                          backgroundColor: Colors.green,
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 12,
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(30),
                           ),
                         ),
                         child: const Text(
-                          'Preview',
+                          'Use In Mockup',
                           style: TextStyle(
                             fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      ElevatedButton(
-                        onPressed: () => _setWallpaper(context),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green.shade900,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(30),
-                          ),
-                        ),
-                        child: const Text(
-                          'Set Wallpaper',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),

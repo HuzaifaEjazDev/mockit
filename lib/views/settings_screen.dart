@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -11,91 +12,118 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        title: const Text('Settings'),
-        backgroundColor: Colors.green.shade900,
-        foregroundColor: Colors.white,
-      ),
       body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.center,
-            colors: [
-              Colors.green.shade900,
-              Colors.grey.shade900,
-            ],
+        decoration: const BoxDecoration(
+          image: DecorationImage(
+            image: AssetImage('assets/images/bg.png'),
+            fit: BoxFit.cover,
           ),
         ),
-        child: ListView(
-          padding: const EdgeInsets.all(16.0),
-          children: [
-            // Support Section
-            _buildSectionHeader('Support'),
-            _buildListTile(
-              title: 'Subscriptions',
-              subtitle: 'Manage your subscriptions',
-              icon: Icons.payment,
-              onTap: () {
-                // Navigate to subscriptions screen
-                _showFeatureNotImplementedDialog('Subscriptions');
-              },
-            ),
-            _buildListTile(
-              title: 'Privacy Policy',
-              subtitle: 'Read our privacy policy',
-              icon: Icons.privacy_tip,
-              onTap: () {
-                // Navigate to privacy policy
-                _showFeatureNotImplementedDialog('Privacy Policy');
-              },
-            ),
-            _buildListTile(
-              title: 'Share App',
-              subtitle: 'Share with friends',
-              icon: Icons.share,
-              onTap: _shareApp,
-            ),
-            _buildListTile(
-              title: 'Support',
-              subtitle: 'Get help and support',
-              icon: Icons.support,
-              onTap: () {
-                // Navigate to support screen
-                _showFeatureNotImplementedDialog('Support');
-              },
-            ),
-            _buildListTile(
-              title: 'Terms & Conditions',
-              subtitle: 'Read terms and conditions',
-              icon: Icons.description,
-              onTap: () {
-                // Navigate to terms and conditions
-                _showFeatureNotImplementedDialog('Terms & Conditions');
-              },
-            ),
-            
-            const SizedBox(height: 20),
-            
-            // About Section
-            _buildSectionHeader('About'),
-            _buildListTile(
-              title: 'Rate App',
-              subtitle: 'Rate us on app store',
-              icon: Icons.star,
-              onTap: () {
-                // Navigate to app rating
-                _showFeatureNotImplementedDialog('Rate App');
-              },
-            ),
-            _buildListTile(
-              title: 'Version',
-              subtitle: '1.0.0',
-              icon: Icons.info,
-              onTap: null,
-            ),
-          ],
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Header with back button and title
+              Padding(
+                padding: const EdgeInsets.all(20.0),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back, color: Colors.white),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Settings',
+                      style: GoogleFonts.poppins(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Settings content
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                  child: Column(
+                    children: [
+                      // Support Section
+                      _buildSectionHeader('Support'),
+                      _buildListTile(
+                        title: 'Subscriptions',
+                        subtitle: 'Manage your subscriptions',
+                        icon: Icons.payment,
+                        onTap: () {
+                          // Navigate to subscriptions screen
+                          _showFeatureNotImplementedDialog('Subscriptions');
+                        },
+                      ),
+                      _buildListTile(
+                        title: 'Privacy Policy',
+                        subtitle: 'Read our privacy policy',
+                        icon: Icons.privacy_tip,
+                        onTap: () {
+                          // Navigate to privacy policy
+                          _showFeatureNotImplementedDialog('Privacy Policy');
+                        },
+                      ),
+                      _buildListTile(
+                        title: 'Share App',
+                        subtitle: 'Share with friends',
+                        icon: Icons.share,
+                        onTap: _shareApp,
+                      ),
+                      _buildListTile(
+                        title: 'Support',
+                        subtitle: 'Get help and support',
+                        icon: Icons.support,
+                        onTap: () {
+                          // Navigate to support screen
+                          _showFeatureNotImplementedDialog('Support');
+                        },
+                      ),
+                      _buildListTile(
+                        title: 'Terms & Conditions',
+                        subtitle: 'Read terms and conditions',
+                        icon: Icons.description,
+                        onTap: () {
+                          // Navigate to terms and conditions
+                          _showFeatureNotImplementedDialog(
+                            'Terms & Conditions',
+                          );
+                        },
+                      ),
+
+                      const SizedBox(height: 30),
+
+                      // About Section
+                      _buildSectionHeader('About'),
+                      _buildListTile(
+                        title: 'Rate App',
+                        subtitle: 'Rate us on app store',
+                        icon: Icons.star,
+                        onTap: () {
+                          // Navigate to app rating
+                          _showFeatureNotImplementedDialog('Rate App');
+                        },
+                      ),
+                      _buildListTile(
+                        title: 'Version',
+                        subtitle: '1.0.0',
+                        icon: Icons.info,
+                        onTap: null,
+                      ),
+
+                      const SizedBox(height: 40),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -103,13 +131,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _buildSectionHeader(String title) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12.0),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
+      padding: const EdgeInsets.only(bottom: 16.0),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          title,
+          style: GoogleFonts.poppins(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
         ),
       ),
     );
@@ -121,23 +152,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required IconData icon,
     VoidCallback? onTap,
   }) {
-    return Card(
-      color: Colors.grey.shade800,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withOpacity(0.2), width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.2),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: ListTile(
-        leading: Icon(icon, color: Colors.greenAccent),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        leading: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: const Color(0xFF6C63FF).withOpacity(0.2),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: const Color(0xFF6C63FF), size: 24),
+        ),
         title: Text(
           title,
-          style: const TextStyle(color: Colors.white),
+          style: GoogleFonts.poppins(
+            color: Colors.white,
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+          ),
         ),
         subtitle: Text(
           subtitle,
-          style: const TextStyle(color: Colors.grey),
+          style: GoogleFonts.poppins(
+            color: Colors.white.withOpacity(0.7),
+            fontSize: 14,
+          ),
         ),
         trailing: onTap != null
-            ? const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey)
+            ? Icon(
+                Icons.arrow_forward_ios,
+                size: 16,
+                color: Colors.white.withOpacity(0.6),
+              )
             : null,
         onTap: onTap,
       ),
@@ -146,39 +205,74 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _shareApp() async {
     // Simple share functionality
-    final String appLink = 'https://play.google.com/store/apps/details?id=com.example.wallpapers';
+    final String appLink =
+        'https://play.google.com/store/apps/details?id=com.example.wallpapers';
     final String shareText = 'Check out this amazing wallpaper app! $appLink';
-    
+
     await showDialog(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Share App'),
-          content: Text(shareText),
-          backgroundColor: Colors.grey.shade900,
-          titleTextStyle: const TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
           ),
-          contentTextStyle: const TextStyle(color: Colors.white),
+          backgroundColor: Colors.black.withOpacity(0.9),
+          title: Text(
+            'Share App',
+            style: GoogleFonts.poppins(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Text(
+            shareText,
+            style: GoogleFonts.poppins(
+              color: Colors.white.withOpacity(0.8),
+              fontSize: 16,
+            ),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Close'),
+              child: Text(
+                'Close',
+                style: GoogleFonts.poppins(
+                  color: Colors.white.withOpacity(0.6),
+                ),
+              ),
             ),
-            TextButton(
-              onPressed: () {
-                // In a real app, you would use a share package here
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('App link copied to clipboard!'),
-                    backgroundColor: Colors.green,
+            Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF6C63FF),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: TextButton(
+                onPressed: () {
+                  // In a real app, you would use a share package here
+                  Navigator.of(context).pop();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'App link copied to clipboard!',
+                        style: GoogleFonts.poppins(),
+                      ),
+                      backgroundColor: const Color(0xFF6C63FF),
+                      behavior: SnackBarBehavior.floating,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  );
+                },
+                child: Text(
+                  'Copy Link',
+                  style: GoogleFonts.poppins(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w500,
                   ),
-                );
-              },
-              child: const Text('Copy Link'),
+                ),
+              ),
             ),
           ],
         );
@@ -191,19 +285,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Feature Not Available'),
-          content: Text('$featureName feature is not implemented yet.'),
-          backgroundColor: Colors.grey.shade900,
-          titleTextStyle: const TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
           ),
-          contentTextStyle: const TextStyle(color: Colors.white),
+          backgroundColor: Colors.black.withOpacity(0.9),
+          title: Text(
+            'Feature Not Available',
+            style: GoogleFonts.poppins(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Text(
+            '$featureName feature is not implemented yet.',
+            style: GoogleFonts.poppins(
+              color: Colors.white.withOpacity(0.8),
+              fontSize: 16,
+            ),
+          ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('OK'),
+            Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF6C63FF),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(
+                  'OK',
+                  style: GoogleFonts.poppins(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
             ),
           ],
         );

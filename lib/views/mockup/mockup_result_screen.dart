@@ -4,13 +4,13 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:http/http.dart' as http;
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:lottie/lottie.dart';
 
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import '../../models/mockup/product_model.dart';
 import '../../viewmodels/mockup_provider.dart';
@@ -84,116 +84,54 @@ class _MockupResultScreenState extends State<MockupResultScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Your Mockup'),
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          onPressed: () {
-            Navigator.of(context).popUntil((route) => route.isFirst);
-          },
-        ),
-        actions: [
-          if (!_isPolling)
-            IconButton(
-              icon: const Icon(Icons.share),
-              onPressed: () {
-                _shareMockup();
-              },
-            ),
-        ],
-      ),
       body: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.center,
-            colors: [
-              Colors.green.shade900, // Dark green for top half
-              Colors.grey.shade900,  // Dark grey for bottom half
-            ],
+          image: DecorationImage(
+            image: AssetImage('assets/images/bg.png'),
+            fit: BoxFit.cover,
           ),
         ),
-        child: Consumer<MockupProvider>(
-          builder: (context, provider, child) {
-            if (provider.error != null) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.error_outline, size: 64, color: Colors.red[400]),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Error generating mockup',
-                      style: TextStyle(fontSize: 18, color: Colors.grey[400]),
-                    ),
-                    const SizedBox(height: 8),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 32),
-                      child: Text(
-                        provider.error!,
-                        style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                      },
-                      child: const Text('Go Back'),
-                    ),
-                  ],
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Custom Header
+              _buildCustomHeader(),
+
+              // Main Content
+              Expanded(
+                child: Consumer<MockupProvider>(
+                  builder: (context, provider, child) {
+                    if (provider.error != null) {
+                      return _buildErrorState(provider.error!);
+                    }
+
+                    final result = provider.mockupResult;
+                    if (result == null) {
+                      return _buildLoadingState();
+                    }
+
+                    final status = result['status'];
+
+                    if (status == 'pending' || status == 'processing') {
+                      return _buildLoadingState();
+                    }
+
+                    if (status == 'failed') {
+                      return _buildFailedState();
+                    }
+
+                    // Status is completed
+                    final mockups = result['mockups'] as List?;
+                    if (mockups == null || mockups.isEmpty) {
+                      return _buildEmptyState();
+                    }
+
+                    return _buildMockupGallery(mockups);
+                  },
                 ),
-              );
-            }
-
-            final result = provider.mockupResult;
-            if (result == null) {
-              return _buildLoadingState();
-            }
-
-            final status = result['status'];
-
-            if (status == 'pending' || status == 'processing') {
-              return _buildLoadingState();
-            }
-
-            if (status == 'failed') {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.error_outline, size: 64, color: Colors.red[400]),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Mockup generation failed',
-                      style: TextStyle(fontSize: 18, color: Colors.grey[400]),
-                    ),
-                    const SizedBox(height: 24),
-                    ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                      },
-                      child: const Text('Try Again'),
-                    ),
-                  ],
-                ),
-              );
-            }
-
-            // Status is completed
-            final mockups = result['mockups'] as List?;
-            if (mockups == null || mockups.isEmpty) {
-              return Center(
-                child: Text(
-                  'No mockups generated',
-                  style: TextStyle(fontSize: 16, color: Colors.grey[400]),
-                ),
-              );
-            }
-
-            return _buildMockupGallery(mockups);
-          },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -202,38 +140,319 @@ class _MockupResultScreenState extends State<MockupResultScreen> {
   /// Builds the loading state UI
   Widget _buildLoadingState() {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+      child: Container(
+        padding: const EdgeInsets.all(40),
+        margin: const EdgeInsets.all(20),
+
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Animated T-shirt with Magic Stars
+            Stack(
+              alignment: Alignment.center,
+              children: [
+                // Animated T-shirt
+                TweenAnimationBuilder(
+                  duration: const Duration(seconds: 2),
+                  tween: Tween<double>(begin: 0, end: 1),
+                  builder: (context, double value, child) {
+                    return Transform.scale(
+                      scale: 0.8 + (0.2 * value),
+                      child: Opacity(
+                        opacity: value,
+                        child: Image.asset(
+                          'assets/images/background_image.png',
+                          width: 250,
+                          height: 250,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                // Magic Stars Lottie Animation on top
+                Positioned.fill(
+                  child: Lottie.asset(
+                    'assets/lotties/loading.json',
+                    width: 150,
+                    height: 150,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 32),
+            Text(
+              'Generating your mockup...',
+              style: GoogleFonts.poppins(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'This may take a few moments',
+              style: GoogleFonts.poppins(fontSize: 16, color: Colors.grey[300]),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Builds the custom header with back button and share functionality
+  Widget _buildCustomHeader() {
+    return Container(
+      padding: const EdgeInsets.all(20.0),
+      child: Row(
         children: [
-          const SizedBox(
-            width: 80,
-            height: 80,
-            child: CircularProgressIndicator(
-              strokeWidth: 6,
-              valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF6C63FF)),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(0.3),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.white.withOpacity(0.2)),
+            ),
+            child: IconButton(
+              icon: const Icon(Icons.arrow_back, color: Colors.white, size: 24),
+              onPressed: () {
+                Navigator.of(context).popUntil((route) => route.isFirst);
+              },
             ),
           ),
-          const SizedBox(height: 32),
-          const Text(
-            'Generating your mockup...',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'This may take a few moments',
-            style: TextStyle(fontSize: 16, color: Colors.grey[400]),
-          ),
-          const SizedBox(height: 32),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
-            child: LinearProgressIndicator(
-              backgroundColor: Colors.grey[800],
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                Color(0xFF6C63FF),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              'Your Mockup',
+              style: GoogleFonts.poppins(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
               ),
             ),
           ),
+          if (!_isPolling)
+            Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF6C63FF).withOpacity(0.8),
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF6C63FF).withOpacity(0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: IconButton(
+                icon: const Icon(Icons.share, color: Colors.white, size: 24),
+                onPressed: _shareMockup,
+              ),
+            ),
         ],
+      ),
+    );
+  }
+
+  /// Builds the error state UI
+  Widget _buildErrorState(String error) {
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.all(32),
+        margin: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.black.withOpacity(0.6),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.red.withOpacity(0.3)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.red.withOpacity(0.2),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.error_outline,
+                size: 64,
+                color: Colors.red[400],
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'Error generating mockup',
+              style: GoogleFonts.poppins(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Text(
+                error,
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  color: Colors.grey[300],
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+            const SizedBox(height: 32),
+            Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(15),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.3),
+                    offset: const Offset(0, 5),
+                    blurRadius: 10,
+                  ),
+                ],
+              ),
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  backgroundColor: const Color(0xFF6C63FF),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                ),
+                child: Text(
+                  'Go Back',
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Builds the failed state UI
+  Widget _buildFailedState() {
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.all(32),
+        margin: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.black.withOpacity(0.6),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.red.withOpacity(0.3)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.red.withOpacity(0.2),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.error_outline,
+                size: 64,
+                color: Colors.red[400],
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'Mockup generation failed',
+              style: GoogleFonts.poppins(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 32),
+            Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(15),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.3),
+                    offset: const Offset(0, 5),
+                    blurRadius: 10,
+                  ),
+                ],
+              ),
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  backgroundColor: const Color(0xFF6C63FF),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                ),
+                child: Text(
+                  'Try Again',
+                  style: GoogleFonts.poppins(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Builds the empty state UI
+  Widget _buildEmptyState() {
+    return Center(
+      child: Container(
+        padding: const EdgeInsets.all(32),
+        margin: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.black.withOpacity(0.6),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.grey.withOpacity(0.3)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.grey.withOpacity(0.2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.image_not_supported,
+                size: 64,
+                color: Colors.grey,
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'No mockups generated',
+              style: GoogleFonts.poppins(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -244,37 +463,6 @@ class _MockupResultScreenState extends State<MockupResultScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Success Header
-          Container(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF6C63FF).withOpacity(0.2),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.check_circle,
-                    size: 48,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Mockup Generated!',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '${mockups.length} mockup${mockups.length > 1 ? 's' : ''} created',
-                  style: TextStyle(fontSize: 16, color: Colors.grey[400]),
-                ),
-              ],
-            ),
-          ),
-
           // Mockup Images
           Padding(
             padding: const EdgeInsets.all(16),
@@ -289,11 +477,11 @@ class _MockupResultScreenState extends State<MockupResultScreen> {
                   mockupUrl = extra['url'];
                 }
 
-                if (mockupUrl == null) {
-                  // Fallback - create a placeholder for now
-                  mockupUrl =
-                      'https://via.placeholder.com/800x600/6C63FF/FFFFFF?text=Mockup+Generated';
-                }
+                // if (mockupUrl == null) {
+                //   // Fallback - create a placeholder for now
+                //   mockupUrl =
+                //       'https://via.placeholder.com/800x600/6C63FF/FFFFFF?text=Mockup+Generated';
+                // }
 
                 final String displayName =
                     mockup['display_name'] ?? mockup['placement'] ?? 'Mockup';
@@ -304,44 +492,57 @@ class _MockupResultScreenState extends State<MockupResultScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Text(
-                            displayName,
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
                         ClipRRect(
-                          borderRadius: const BorderRadius.only(
-                            bottomLeft: Radius.circular(16),
-                            bottomRight: Radius.circular(16),
-                          ),
                           child: GestureDetector(
                             onTap: () => _showFullScreenPreview(
                               context,
                               mockupUrl!,
                               displayName,
                             ),
-                            child: InteractiveViewer(
-                              child: CachedNetworkImage(
-                                imageUrl: mockupUrl,
-                                fit: BoxFit.contain,
-                                placeholder: (context, url) => Container(
-                                  height: 400,
-                                  color: Colors.grey[900],
-                                  child: const Center(
-                                    child: CircularProgressIndicator(),
+                            child: Stack(
+                              children: [
+                                CachedNetworkImage(
+                                  imageUrl: mockupUrl!,
+                                  fit: BoxFit.contain,
+                                  placeholder: (context, url) => Container(
+                                    height: 400,
+                                    color: Colors.grey[900],
+                                    child: const Center(
+                                      child: CircularProgressIndicator(),
+                                    ),
+                                  ),
+                                  errorWidget: (context, url, error) =>
+                                      Container(
+                                        height: 400,
+                                        color: Colors.grey[900],
+                                        child: const Icon(
+                                          Icons.error,
+                                          size: 48,
+                                        ),
+                                      ),
+                                ),
+                                Positioned(
+                                  top: 16,
+                                  right: 16,
+                                  // full screen preview
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.5,
+                                      ),
+                                      borderRadius: BorderRadius.circular(90),
+                                    ),
+                                    child: IconButton(
+                                      icon: const Icon(Icons.fullscreen),
+                                      onPressed: () => _showFullScreenPreview(
+                                        context,
+                                        mockupUrl!,
+                                        displayName,
+                                      ),
+                                    ),
                                   ),
                                 ),
-                                errorWidget: (context, url, error) => Container(
-                                  height: 400,
-                                  color: Colors.grey[900],
-                                  child: const Icon(Icons.error, size: 48),
-                                ),
-                              ),
+                              ],
                             ),
                           ),
                         ),
@@ -354,11 +555,18 @@ class _MockupResultScreenState extends State<MockupResultScreen> {
                                   onPressed: () {
                                     // Check if mockupUrl is not null before downloading
                                     if (mockupUrl != null) {
-                                      _downloadMockupImage(mockupUrl, displayName);
+                                      _downloadMockupImage(
+                                        mockupUrl,
+                                        displayName,
+                                      );
                                     } else {
-                                      ScaffoldMessenger.of(context).showSnackBar(
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
                                         const SnackBar(
-                                          content: Text('Unable to download: Invalid image URL'),
+                                          content: Text(
+                                            'Unable to download: Invalid image URL',
+                                          ),
                                         ),
                                       );
                                     }
@@ -370,7 +578,9 @@ class _MockupResultScreenState extends State<MockupResultScreen> {
                                       color: Colors.white, // White border
                                     ),
                                     foregroundColor: Colors.white, // White text
-                                    padding: const EdgeInsets.symmetric(vertical: 16),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 16,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -393,10 +603,15 @@ class _MockupResultScreenState extends State<MockupResultScreen> {
                 Navigator.of(context).popUntil((route) => route.isFirst);
               },
               icon: const Icon(Icons.add, color: Colors.white), // White icon
-              label: const Text('Create Another Mockup', style: TextStyle(color: Colors.white)), // White text
+              label: const Text(
+                'Create Another Mockup',
+                style: TextStyle(color: Colors.white),
+              ), // White text
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                backgroundColor: const Color(0xFF6C63FF), // Purple background to match theme
+                backgroundColor: const Color(
+                  0xFF6C63FF,
+                ), // Purple background to match theme
               ),
             ),
           ),
@@ -424,39 +639,37 @@ class _MockupResultScreenState extends State<MockupResultScreen> {
   Future<void> _downloadMockupImage(String imageUrl, String fileName) async {
     try {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Downloading: $fileName'),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Downloading')));
       }
-      
+
       // Request storage permission
       final status = await Permission.storage.request();
       if (!status.isGranted) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Permission denied to save image'),
-            ),
+            const SnackBar(content: Text('Permission denied to save image')),
           );
         }
         return;
       }
-      
+
       // Download image data
       final response = await http.get(Uri.parse(imageUrl));
-      
+
       if (response.statusCode == 200) {
         // Get the Download directory
         Directory? downloadDir;
-        
+
         if (Platform.isAndroid) {
           // For Android, get the Download directory
           final externalDir = await getExternalStorageDirectory();
           if (externalDir != null) {
             // Navigate to the Download directory
-            downloadDir = Directory('${externalDir.path.split('/Android')[0]}/Download');
+            downloadDir = Directory(
+              '${externalDir.path.split('/Android')[0]}/Download',
+            );
           }
         } else if (Platform.isIOS) {
           // For iOS, use the documents directory
@@ -465,27 +678,29 @@ class _MockupResultScreenState extends State<MockupResultScreen> {
           // For other platforms, use the documents directory
           downloadDir = await getApplicationDocumentsDirectory();
         }
-        
+
         if (downloadDir != null) {
           // Create directory if it doesn't exist
           if (!(await downloadDir.exists())) {
             await downloadDir.create(recursive: true);
           }
-          
+
           // Create a file name
-          final sanitizedFileName = fileName.replaceAll(RegExp(r'[^\w\s\.-]'), '_');
+          final sanitizedFileName = fileName.replaceAll(
+            RegExp(r'[^\w\s\.-]'),
+            '_',
+          );
           final timestamp = DateTime.now().millisecondsSinceEpoch;
-          final filePath = '${downloadDir.path}/${sanitizedFileName}_$timestamp.png';
-          
+          final filePath =
+              '${downloadDir.path}/${sanitizedFileName}_$timestamp.png';
+
           // Write image data to file
           final file = File(filePath);
           await file.writeAsBytes(response.bodyBytes);
-          
+
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Image saved to: $filePath'),
-              ),
+              SnackBar(content: Text('Image saved to: $filePath')),
             );
           }
         } else {
@@ -508,11 +723,9 @@ class _MockupResultScreenState extends State<MockupResultScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to download image: $e'),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to download image: $e')));
       }
     }
   }
@@ -520,49 +733,54 @@ class _MockupResultScreenState extends State<MockupResultScreen> {
   /// Shares the first mockup image
   Future<void> _shareMockup() async {
     try {
-      final mockupProvider = Provider.of<MockupProvider>(context, listen: false);
+      final mockupProvider = Provider.of<MockupProvider>(
+        context,
+        listen: false,
+      );
       final result = mockupProvider.mockupResult;
-      
-      if (result != null && result['mockups'] != null && result['mockups'].isNotEmpty) {
+
+      if (result != null &&
+          result['mockups'] != null &&
+          result['mockups'].isNotEmpty) {
         final mockups = result['mockups'] as List;
         final firstMockup = mockups.first;
         final imageUrl = firstMockup['mockup_url'] as String?;
-        
+
         if (imageUrl != null) {
           // Show loading indicator
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Preparing image for sharing...'),
-            ),
+            const SnackBar(content: Text('Preparing image for sharing...')),
           );
-          
+
           // Download image data
           final response = await http.get(Uri.parse(imageUrl));
-          
+
           if (response.statusCode == 200) {
             // Create a temporary file
             final tempDir = await getTemporaryDirectory();
-            final fileName = 'mockup_${DateTime.now().millisecondsSinceEpoch}.png';
+            final fileName =
+                'mockup_${DateTime.now().millisecondsSinceEpoch}.png';
             final filePath = '${tempDir.path}/$fileName';
             final file = File(filePath);
-            
+
             // Write image data to file
             await file.writeAsBytes(response.bodyBytes);
-            
+
             // Share the file with error handling
             try {
               final XFile xFile = XFile(filePath);
-              await Share.shareXFiles(
-                [xFile],
-                text: 'Check out this awesome mockup I created!',
-              );
+              await Share.shareXFiles([
+                xFile,
+              ], text: 'Check out this awesome mockup I created!');
             } catch (shareError) {
               // Fallback: copy URL to clipboard
               await Clipboard.setData(ClipboardData(text: imageUrl));
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
-                    content: Text('Sharing failed. Image URL copied to clipboard instead.'),
+                    content: Text(
+                      'Sharing failed. Image URL copied to clipboard instead.',
+                    ),
                   ),
                 );
               }
@@ -579,28 +797,22 @@ class _MockupResultScreenState extends State<MockupResultScreen> {
         } else {
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('No image available to share'),
-              ),
+              const SnackBar(content: Text('No image available to share')),
             );
           }
         }
       } else {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('No mockup available to share'),
-            ),
+            const SnackBar(content: Text('No mockup available to share')),
           );
         }
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to share mockup: $e'),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to share mockup: $e')));
       }
     }
   }
@@ -655,15 +867,11 @@ class _FullScreenImageViewerState extends State<_FullScreenImageViewer> {
         appBar: AppBar(
           backgroundColor: Colors.black,
           foregroundColor: Colors.white,
-          title: Text(widget.title),
+
           leading: IconButton(
             icon: const Icon(Icons.close),
             onPressed: () => Navigator.of(context).pop(),
           ),
-          actions: [
-            IconButton(icon: const Icon(Icons.zoom_out), onPressed: _zoomOut),
-            IconButton(icon: const Icon(Icons.zoom_in), onPressed: _zoomIn),
-          ],
         ),
         body: InteractiveViewer(
           transformationController: _transformationController,
