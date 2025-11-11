@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:wallpaper/wallpaper.dart';
+import 'package:http/http.dart' as http;
 import '../widgets/cached_image.dart';
 import 'mockup/mockup_updated_flow_screen.dart'; // Import the mockup screen
 
-class WallpaperDetailScreen extends StatelessWidget {
+class WallpaperDetailScreen extends StatefulWidget {
   final String imageUrl;
   final String category;
 
@@ -13,76 +13,77 @@ class WallpaperDetailScreen extends StatelessWidget {
     required this.category,
   });
 
-  Future<void> _setWallpaper(BuildContext context) async {
+  @override
+  State<WallpaperDetailScreen> createState() => _WallpaperDetailScreenState();
+}
+
+class _WallpaperDetailScreenState extends State<WallpaperDetailScreen> {
+  bool _isConverting = false;
+
+  // Function to navigate to mockup screen with this image
+  Future<void> _addToMockup(BuildContext context) async {
+    setState(() {
+      _isConverting = true;
+    });
+
     try {
-      // Show loading indicator
+      // Show loading dialog
       showDialog(
         context: context,
         barrierDismissible: false,
         builder: (BuildContext context) {
           return const Center(
-            child: CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              ],
             ),
           );
         },
       );
 
-      // Download the image first
-      final Stream<String> progressStream = Wallpaper.imageDownloadProgress(
-        imageUrl,
-      );
+      // Download the image and convert to base64
+      final response = await http.get(Uri.parse(widget.imageUrl));
+      if (response.statusCode == 200) {
+        // Image is downloaded successfully - the mockup screen will handle base64 conversion
 
-      // Wait for download to complete
-      await progressStream.last;
+        // Hide loading dialog
+        Navigator.of(context).pop();
 
-      // Set the wallpaper to home screen
-      final String result = await Wallpaper.homeScreen();
-
-      // Hide loading indicator
-      Navigator.of(context).pop();
-
-      // Show success message
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(result), backgroundColor: Colors.green),
+        // Navigate to mockup screen with the base64 data
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => MockupUpdatedFlowScreen(
+              preselectedImageUrl: widget.imageUrl, // Keep URL for reference
+            ),
+          ),
         );
+      } else {
+        throw Exception('Failed to download image: ${response.statusCode}');
       }
-    } catch (error) {
-      // Hide loading indicator
+    } catch (e) {
+      // Hide loading dialog if it's showing
       Navigator.of(context).pop();
 
-      // Show error message
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to set wallpaper: $error'),
+            content: Text('Error preparing image for mockup: $e'),
             backgroundColor: Colors.red,
           ),
         );
       }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isConverting = false;
+        });
+      }
     }
-  }
-
-  // Function to show full-screen preview
-  void _showFullScreenPreview(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => FullScreenPreview(imageUrl: imageUrl),
-      ),
-    );
-  }
-
-  // Function to navigate to mockup screen with this image
-  void _addToMockup(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) =>
-            MockupUpdatedFlowScreen(preselectedImageUrl: imageUrl),
-      ),
-    );
   }
 
   @override
@@ -97,7 +98,7 @@ class WallpaperDetailScreen extends StatelessWidget {
             // Full-screen image
             Center(
               child: CachedImage(
-                imageUrl: imageUrl,
+                imageUrl: widget.imageUrl,
                 width: double.infinity,
                 height: double.infinity,
                 fit: BoxFit.contain,
@@ -129,9 +130,13 @@ class WallpaperDetailScreen extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       ElevatedButton(
-                        onPressed: () => _addToMockup(context),
+                        onPressed: _isConverting
+                            ? null
+                            : () => _addToMockup(context),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
+                          backgroundColor: _isConverting
+                              ? Colors.grey
+                              : Colors.green,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 24,
@@ -141,13 +146,31 @@ class WallpaperDetailScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(30),
                           ),
                         ),
-                        child: const Text(
-                          'Use In Mockup',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
+                        child: _isConverting
+                            ? const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(width: 8),
+                                  Text('Preparing...'),
+                                ],
+                              )
+                            : const Text(
+                                'Use In Mockup',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
                       ),
                     ],
                   ),

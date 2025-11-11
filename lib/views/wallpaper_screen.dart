@@ -202,10 +202,10 @@ class _WallpaperScreenState extends State<WallpaperScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 20.0),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.15),
+                    color: Colors.white.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(30),
                     border: Border.all(
-                      color: Colors.white.withOpacity(0.2),
+                      color: Colors.white.withValues(alpha: 0.2),
                       width: 1,
                     ),
                   ),
@@ -218,7 +218,7 @@ class _WallpaperScreenState extends State<WallpaperScreen> {
                     decoration: InputDecoration(
                       hintText: 'Search...',
                       hintStyle: GoogleFonts.poppins(
-                        color: Colors.white.withOpacity(0.6),
+                        color: Colors.white.withValues(alpha: 0.6),
                         fontSize: 16,
                       ),
                       border: InputBorder.none,
@@ -256,7 +256,7 @@ class _WallpaperScreenState extends State<WallpaperScreen> {
                               Icon(
                                 Icons.image_search_outlined,
                                 size: 64,
-                                color: Colors.white.withOpacity(0.6),
+                                color: Colors.white.withValues(alpha: 0.6),
                               ),
                               const SizedBox(height: 16),
                               Text(
@@ -333,7 +333,9 @@ class _WallpaperScreenState extends State<WallpaperScreen> {
                                                   boxShadow: [
                                                     BoxShadow(
                                                       color: Colors.black
-                                                          .withOpacity(0.4),
+                                                          .withValues(
+                                                            alpha: 0.4,
+                                                          ),
                                                       blurRadius: 15,
                                                       offset: const Offset(
                                                         0,
@@ -429,7 +431,7 @@ class _WallpaperScreenState extends State<WallpaperScreen> {
                             if (_isLoadingMore)
                               Container(
                                 decoration: BoxDecoration(
-                                  color: Colors.black.withOpacity(0.4),
+                                  color: Colors.black.withValues(alpha: 0.4),
                                   borderRadius: BorderRadius.circular(25),
                                 ),
                                 child: const Center(

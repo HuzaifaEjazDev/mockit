@@ -1,17 +1,25 @@
 import 'package:flutter/foundation.dart';
+import 'dart:io';
 
 import '../services/api_service.dart';
+import '../services/gemini_service.dart';
 
 class MockupProvider with ChangeNotifier {
   bool _isLoading = false;
   String? _error;
   String? _taskKey;
   Map<String, dynamic>? _mockupResult;
+  
+  // Gemini API specific properties
+  String? _geminiMockupResult;
+  bool _useGeminiApi = false;
 
   bool get isLoading => _isLoading;
   String? get error => _error;
   String? get taskKey => _taskKey;
   Map<String, dynamic>? get mockupResult => _mockupResult;
+  String? get geminiMockupResult => _geminiMockupResult;
+  bool get useGeminiApi => _useGeminiApi;
 
   /// Fetches mockup task result and updates provider state
   Future<void> getMockupTaskResult(String taskKey) async {
@@ -236,6 +244,7 @@ class MockupProvider with ChangeNotifier {
     _mockupResult = null;
     _taskKey = null;
     _mockupStyles = null;
+    _geminiMockupResult = null;
     notifyListeners();
   }
 
@@ -249,5 +258,123 @@ class MockupProvider with ChangeNotifier {
   void _setLoading(bool loading) {
     _isLoading = loading;
     notifyListeners();
+  }
+
+  /// Toggles between Printful and Gemini API
+  void toggleApiProvider() {
+    _useGeminiApi = !_useGeminiApi;
+    clearMockupResult();
+    notifyListeners();
+  }
+
+  /// Generates mockup using Gemini API
+  Future<void> generateMockupWithGemini({
+    required File referenceImage,
+    required File designImage,
+    double scale = 100,
+    double horizontalOffset = 0,
+    double verticalOffset = 0,
+    double rotation = 0,
+    String selectedColor = '#FFFFFF',
+    String selectedPosition = 'center',
+    String selectedEnvironment = 'plain',
+  }) async {
+    _setLoading(true);
+    _error = null;
+    _geminiMockupResult = null;
+
+    try {
+      // Check if API key is configured
+      if (!GeminiService.isApiKeyConfigured()) {
+        throw Exception('Gemini API key is not configured. Please set your API key in gemini_service.dart');
+      }
+
+      final result = await GeminiService.generateMockup(
+        referenceImage: referenceImage,
+        designImage: designImage,
+        scale: scale,
+        horizontalOffset: horizontalOffset,
+        verticalOffset: verticalOffset,
+        rotation: rotation,
+        selectedColor: selectedColor,
+        selectedPosition: selectedPosition,
+        selectedEnvironment: selectedEnvironment,
+      );
+
+      _geminiMockupResult = result;
+      notifyListeners();
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  /// Generates mockup using Gemini API with base64 data
+  Future<void> generateMockupWithGeminiFromBase64({
+    required String referenceBase64,
+    required String designBase64,
+    required String referenceMimeType,
+    required String designMimeType,
+    double scale = 100,
+    double horizontalOffset = 0,
+    double verticalOffset = 0,
+    double rotation = 0,
+    String selectedColor = '#FFFFFF',
+    String selectedPosition = 'center',
+    String selectedEnvironment = 'plain',
+  }) async {
+    _setLoading(true);
+    _error = null;
+    _geminiMockupResult = null;
+
+    try {
+      // Check if API key is configured
+      if (!GeminiService.isApiKeyConfigured()) {
+        throw Exception('Gemini API key is not configured. Please set your API key in gemini_service.dart');
+      }
+
+      final result = await GeminiService.generateMockupFromBase64(
+        referenceBase64: referenceBase64,
+        designBase64: designBase64,
+        referenceMimeType: referenceMimeType,
+        designMimeType: designMimeType,
+        scale: scale,
+        horizontalOffset: horizontalOffset,
+        verticalOffset: verticalOffset,
+        rotation: rotation,
+        selectedColor: selectedColor,
+        selectedPosition: selectedPosition,
+        selectedEnvironment: selectedEnvironment,
+      );
+
+      _geminiMockupResult = result;
+      notifyListeners();
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  /// Checks if Gemini API is properly configured
+  bool isGeminiApiConfigured() {
+    return GeminiService.isApiKeyConfigured();
+  }
+
+  /// Gets the current Gemini API key (masked for security)
+  String getMaskedApiKey() {
+    final apiKey = GeminiService.getApiKey();
+    if (apiKey == 'YOUR_API_KEY' || apiKey.isEmpty) {
+      return 'Not configured';
+    }
+    
+    // Show first 4 and last 4 characters
+    if (apiKey.length <= 8) {
+      return '****';
+    }
+    return '${apiKey.substring(0, 4)}****${apiKey.substring(apiKey.length - 4)}';
   }
 }

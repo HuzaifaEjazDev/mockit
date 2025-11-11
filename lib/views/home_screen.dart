@@ -5,9 +5,11 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:wallpapers/views/wallpaper_detail_screen.dart';
 import '../views/mockup/mockup_updated_flow_screen.dart';
 import '../views/settings_screen.dart';
+import '../views/your_creations_screen.dart';
 import '../views/wallpaper_screen.dart';
 import '../services/pexels_service.dart';
 import '../services/pixabay_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -30,19 +32,39 @@ class HomeScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // App Title
-                  Text(
-                    'MockIt!',
-                    style: GoogleFonts.poppins(
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                  GestureDetector(
+                    onLongPress: () async {
+                      // Debug: Reset onboarding
+                      final prefs = await SharedPreferences.getInstance();
+                      await prefs.remove('onboarding_completed');
+                      await prefs.remove('has_rated');
+                      await prefs.remove('user_rating');
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Onboarding reset! Restart app to see it again.',
+                              style: GoogleFonts.poppins(),
+                            ),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                      }
+                    },
+                    child: Text(
+                      'MockIt!',
+                      style: GoogleFonts.poppins(
+                        fontSize: 30,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                   Text(
                     'Create Mockups',
                     style: GoogleFonts.poppins(
                       fontSize: 16,
-                      color: Colors.white.withOpacity(0.7),
+                      color: Colors.white.withValues(alpha: 0.7),
                     ),
                   ),
                   // const SizedBox(height: 30),
@@ -68,9 +90,11 @@ class HomeScreen extends StatelessWidget {
                           imagePath: 'assets/images/history.png',
                           title: 'Your Creations',
                           onTap: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Creations coming soon!'),
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    const YourCreationsScreen(),
                               ),
                             );
                           },
@@ -120,7 +144,7 @@ class HomeScreen extends StatelessWidget {
                           'View More',
                           style: GoogleFonts.poppins(
                             fontSize: 14,
-                            color: Colors.white.withOpacity(0.6),
+                            color: Colors.white.withValues(alpha: 0.6),
                           ),
                         ),
                       ),
@@ -403,7 +427,7 @@ class _DesignGridState extends State<_DesignGrid> {
     return Skeletonizer(
       enabled: _isLoading,
       enableSwitchAnimation: true,
-      containersColor: Colors.white.withOpacity(0.1),
+      containersColor: Colors.white.withValues(alpha: 0.1),
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -437,7 +461,7 @@ class _DesignGridState extends State<_DesignGrid> {
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.3),
+                    color: Colors.black.withValues(alpha: 0.3),
                     offset: const Offset(0, 5),
                     blurRadius: 10,
                   ),

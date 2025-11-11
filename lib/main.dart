@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:wallpapers/viewmodels/mockup_provider.dart';
 import 'package:wallpapers/viewmodels/product_provider.dart';
-import 'dart:async'; // For unawaited
-import 'views/home_screen.dart';
+import 'dart:async';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'views/onboarding/onboarding_flow.dart';
 import 'services/pexels_service.dart';
 import 'services/home_screen_service.dart';
 
@@ -33,7 +34,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => MockupProvider()),
       ],
       child: MaterialApp(
-        title: 'Wallpapers',
+        title: 'MockIt',
         theme: ThemeData(
           useMaterial3: true,
           colorScheme: ColorScheme.fromSeed(
@@ -48,11 +49,67 @@ class MyApp extends StatelessWidget {
   }
 }
 
-class MainScreen extends StatelessWidget {
+class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
 
   @override
+  State<MainScreen> createState() => _MainScreenState();
+}
+
+class _MainScreenState extends State<MainScreen> {
+  bool _isLoading = true;
+  bool _shouldShowOnboarding = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkOnboardingStatus();
+  }
+
+  Future<void> _checkOnboardingStatus() async {
+    final shouldShow = await OnboardingFlowManager.shouldShowOnboarding();
+    if (mounted) {
+      setState(() {
+        _shouldShowOnboarding = shouldShow;
+        _isLoading = false;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const HomeScreen();
+    if (_isLoading) {
+      return Scaffold(
+        body: Container(
+          decoration: const BoxDecoration(
+            image: DecorationImage(
+              image: AssetImage('assets/images/bg.png'),
+              fit: BoxFit.cover,
+            ),
+          ),
+          child: const Center(
+            child: CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(Colors.green),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return const OnboardingFlow();
+
+    // return _shouldShowOnboarding ? const OnboardingFlow() : const HomeScreen();
+  }
+}
+
+class OnboardingFlowManager {
+  static Future<bool> shouldShowOnboarding() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return !(prefs.getBool('onboarding_completed') ?? false);
+    } catch (e) {
+      debugPrint('Error checking onboarding status: $e');
+      return true;
+    }
   }
 }
