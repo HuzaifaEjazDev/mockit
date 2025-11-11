@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../paywall_screen.dart';
 
 class OnboardingRatingScreen extends StatefulWidget {
   final VoidCallback onRatingComplete;
@@ -97,7 +98,14 @@ class _OnboardingRatingScreenState extends State<OnboardingRatingScreen>
           TextButton(
             onPressed: () {
               Navigator.of(context).pop();
-              widget.onRatingComplete();
+              // Navigate to paywall screen with fromRatingScreen parameter
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const PaywallScreen(fromRatingScreen: true),
+                ),
+                (route) => false,
+              );
             },
             child: Text(
               'Maybe later',
@@ -110,7 +118,14 @@ class _OnboardingRatingScreenState extends State<OnboardingRatingScreen>
             onPressed: () async {
               Navigator.of(context).pop();
               await _launchAppStore();
-              widget.onRatingComplete();
+              // Navigate to paywall screen with fromRatingScreen parameter
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const PaywallScreen(fromRatingScreen: true),
+                ),
+                (route) => false,
+              );
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.green[400],
@@ -149,7 +164,14 @@ class _OnboardingRatingScreenState extends State<OnboardingRatingScreen>
           TextButton(
             onPressed: () {
               Navigator.of(context).pop();
-              widget.onRatingComplete();
+              // Navigate to paywall screen with fromRatingScreen parameter
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const PaywallScreen(fromRatingScreen: true),
+                ),
+                (route) => false,
+              );
             },
             child: Text(
               'No thanks',
@@ -162,7 +184,14 @@ class _OnboardingRatingScreenState extends State<OnboardingRatingScreen>
             onPressed: () {
               Navigator.of(context).pop();
               _launchFeedbackEmail();
-              widget.onRatingComplete();
+              // Navigate to paywall screen with fromRatingScreen parameter
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const PaywallScreen(fromRatingScreen: true),
+                ),
+                (route) => false,
+              );
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.blue[400],
@@ -348,7 +377,16 @@ class _OnboardingRatingScreenState extends State<OnboardingRatingScreen>
                 FadeTransition(
                   opacity: _fadeAnimation,
                   child: TextButton(
-                    onPressed: widget.onRatingComplete,
+                    onPressed: () {
+                      // Navigate to paywall screen with fromRatingScreen parameter
+                      Navigator.pushAndRemoveUntil(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const PaywallScreen(fromRatingScreen: true),
+                        ),
+                        (route) => false,
+                      );
+                    },
                     child: Text(
                       'Skip for now',
                       style: GoogleFonts.poppins(
@@ -376,7 +414,7 @@ class _OnboardingRatingScreenState extends State<OnboardingRatingScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           children: List.generate(5, (index) {
             return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               child: _StarButton(
                 isSelected: index < _selectedRating,
                 onTap: () => _onRatingTap(index + 1),

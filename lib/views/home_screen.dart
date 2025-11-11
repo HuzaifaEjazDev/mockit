@@ -7,6 +7,7 @@ import '../views/mockup/mockup_updated_flow_screen.dart';
 import '../views/settings_screen.dart';
 import '../views/your_creations_screen.dart';
 import '../views/wallpaper_screen.dart';
+import '../views/paywall_screen.dart';
 import '../services/pexels_service.dart';
 import '../services/pixabay_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,33 +33,38 @@ class HomeScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // App Title
-                  GestureDetector(
-                    onLongPress: () async {
-                      // Debug: Reset onboarding
-                      final prefs = await SharedPreferences.getInstance();
-                      await prefs.remove('onboarding_completed');
-                      await prefs.remove('has_rated');
-                      await prefs.remove('user_rating');
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Onboarding reset! Restart app to see it again.',
-                              style: GoogleFonts.poppins(),
-                            ),
-                            backgroundColor: Colors.green,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      GestureDetector(
+                        onLongPress: () async {
+                          // Debug: Reset onboarding
+                          final prefs = await SharedPreferences.getInstance();
+                          await prefs.remove('onboarding_completed');
+                          await prefs.remove('has_rated');
+                          await prefs.remove('user_rating');
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Onboarding reset! Restart app to see it again.',
+                                  style: GoogleFonts.poppins(),
+                                ),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                          }
+                        },
+                        child: Text(
+                          'MockIt!',
+                          style: GoogleFonts.poppins(
+                            fontSize: 30,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
                           ),
-                        );
-                      }
-                    },
-                    child: Text(
-                      'MockIt!',
-                      style: GoogleFonts.poppins(
-                        fontSize: 30,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                   Text(
                     'Create Mockups',

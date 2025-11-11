@@ -5,6 +5,7 @@ import 'package:wallpapers/viewmodels/product_provider.dart';
 import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'views/onboarding/onboarding_flow.dart';
+import 'views/home_screen.dart';
 import 'services/pexels_service.dart';
 import 'services/home_screen_service.dart';
 
@@ -96,7 +97,7 @@ class _MainScreenState extends State<MainScreen> {
       );
     }
 
-    return const OnboardingFlow();
+    return _shouldShowOnboarding ? const OnboardingFlow() : const HomeScreen();
 
     // return _shouldShowOnboarding ? const OnboardingFlow() : const HomeScreen();
   }

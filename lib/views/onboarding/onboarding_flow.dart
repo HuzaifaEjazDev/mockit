@@ -56,6 +56,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     if (step >= 0 && step < 4) {
       setState(() {
         _currentStep = step;
+        // Reset image selection when navigating to the image selection screen
+        if (step == 1) {
+          _selectedImage = null;
+        }
       });
       _pageController.animateToPage(
         step,
@@ -78,7 +82,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       _selectedColor = color;
       _selectedPosition = position;
     });
-    _goToStep(2);
+    // Don't automatically go to next step - let user click Next button
   }
 
   void _onRatingComplete() {
@@ -222,9 +226,11 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             ),
           ),
           ElevatedButton(
-            onPressed: _currentStep == 2
-                ? null
-                : () => _goToStep(_currentStep + 1),
+            onPressed: _currentStep == 1
+                ? (_selectedImage != null ? () => _goToStep(_currentStep + 1) : null)
+                : _currentStep == 2
+                    ? null
+                    : () => _goToStep(_currentStep + 1),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.green[400],
               foregroundColor: Colors.black,

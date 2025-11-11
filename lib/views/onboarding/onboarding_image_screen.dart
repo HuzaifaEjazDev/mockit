@@ -64,6 +64,7 @@ class _OnboardingImageScreenState extends State<OnboardingImageScreen>
     if (pickedFile != null) {
       setState(() {
         _selectedImage = File(pickedFile.path);
+        _selectedImageUrl = null; // Clear sample selection
         _isUploading = true;
       });
 
@@ -74,7 +75,12 @@ class _OnboardingImageScreenState extends State<OnboardingImageScreen>
         _isUploading = false;
       });
 
-      // Don't navigate yet, let user select color and position
+      // Notify parent that an image has been selected
+      widget.onImageSelected(
+        _selectedImage!.path,
+        _selectedColor,
+        _selectedPosition,
+      );
     }
   }
 
@@ -89,7 +95,12 @@ class _OnboardingImageScreenState extends State<OnboardingImageScreen>
       setState(() {
         _isUploading = false;
       });
-      // Don't navigate yet, let user select color and position
+      // Also notify parent that an image has been selected
+      widget.onImageSelected(
+        imageUrl,
+        _selectedColor,
+        _selectedPosition,
+      );
     });
   }
 
@@ -131,27 +142,22 @@ class _OnboardingImageScreenState extends State<OnboardingImageScreen>
   }
 
   void _continueWithSelection() {
+    String imageToPass;
     if (_selectedImage != null) {
-      widget.onImageSelected(
-        _selectedImage!.path,
-        _selectedColor,
-        _selectedPosition,
-      );
+      imageToPass = _selectedImage!.path;
     } else if (_selectedImageUrl != null) {
-      // Use selected sample design
-      widget.onImageSelected(
-        _selectedImageUrl!,
-        _selectedColor,
-        _selectedPosition,
-      );
+      imageToPass = _selectedImageUrl!;
     } else {
       // Use first sample design if no image selected
-      widget.onImageSelected(
-        _sampleDesigns[0],
-        _selectedColor,
-        _selectedPosition,
-      );
+      imageToPass = _sampleDesigns[0];
     }
+    
+    // Pass the values to the parent widget
+    widget.onImageSelected(
+      imageToPass,
+      _selectedColor,
+      _selectedPosition,
+    );
   }
 
   @override

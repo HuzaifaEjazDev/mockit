@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'paywall_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -58,7 +59,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         icon: Icons.payment,
                         onTap: () {
                           // Navigate to subscriptions screen
-                          _showFeatureNotImplementedDialog('Subscriptions');
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const PaywallScreen(),
+                            ),
+                          );
                         },
                       ),
                       _buildListTile(
